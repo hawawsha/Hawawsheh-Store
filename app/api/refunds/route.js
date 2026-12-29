@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
+import { getPiUser } from "@/lib/pi/verify";
 import Order from "@/models/Order";
 import Refund from "@/models/Refund";
 import Notification from "@/models/Notification";
@@ -30,6 +31,9 @@ export async function POST(request) {
         { status: 400 }
       );
     }
+
+    const user = await getPiUser(request);
+    if (user?.uid !== buyerUid) return NextResponse.json({ success: false, message: "غير مصرح لك" }, { status: 401 });
 
     await dbConnect();
 
@@ -148,6 +152,9 @@ export async function GET(request) {
 
     // طلب المشتري لطلباته الخاصة فقط - بدون كلمة سر
     if (buyerUid) {
+      const user = await getPiUser(request);
+      if (user?.uid !== buyerUid) return NextResponse.json({ success: false, message: "غير مصرح لك" }, { status: 401 });
+
       const refunds = await Refund.find({ buyerUid }).sort({ createdAt: -1 });
       return NextResponse.json({ success: true, data: refunds }, { status: 200 });
     }

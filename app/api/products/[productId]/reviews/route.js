@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
+import { getPiUser } from "@/lib/pi/verify";
 import Review from "@/models/Review";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
@@ -29,7 +30,12 @@ export async function GET(request, { params }) {
 export async function POST(request, { params }) {
   try {
     const { productId } = params;
-    const { buyerUid, buyerUsername, rating, comment } = await request.json();
+    const user = await getPiUser(request);
+    if (!user) return NextResponse.json({ success: false, message: "غير مصرح لك" }, { status: 401 });
+    const { rating: rawRating, comment } = await request.json();
+    const rating = Number(rawRating);
+    const buyerUid = user.uid;
+    const buyerUsername = user.username;
 
     if (!buyerUid || !rating) {
       console.log("HTTP Status: 400 - Missing buyerUid or rating");
@@ -39,7 +45,7 @@ export async function POST(request, { params }) {
       );
     }
 
-    if (rating < 1 || rating > 5) {
+    if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
       return NextResponse.json(
         { success: false, message: "التقييم يجب أن يكون بين 1 و 5" },
         { status: 400 }

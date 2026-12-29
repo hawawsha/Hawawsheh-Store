@@ -29,6 +29,20 @@ export async function POST(request) {
       );
     }
 
+    // نتأكد من Pi أن هذه الدفعة تخص هذا الطلب وبنفس المبلغ
+    const payment = await piClient.getPayment(paymentId);
+    if (
+      payment.metadata?.orderId !== order.orderId ||
+      Number(payment.amount) !== order.payment.amount ||
+      payment.user_uid !== order.buyer.uid ||
+      !["pending", "approved"].includes(order.status)
+    ) {
+      return NextResponse.json(
+        { success: false, message: "بيانات الدفع لا تطابق الطلب" },
+        { status: 400 }
+      );
+    }
+
     const approvedPayment = await piClient.approvePayment(paymentId);
 
     order.payment.paymentId = paymentId;

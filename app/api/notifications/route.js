@@ -3,6 +3,7 @@ export const dynamic = "force-dynamic";
 
 import { NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
+import { getPiUser } from "@/lib/pi/verify";
 import Notification from "@/models/Notification";
 
 export async function GET(request) {
@@ -16,6 +17,9 @@ export async function GET(request) {
         { status: 400 }
       );
     }
+
+    const user = await getPiUser(request);
+    if (user?.uid !== uid) return NextResponse.json({ success: false, message: "غير مصرح لك" }, { status: 401 });
 
     await dbConnect();
 
@@ -46,6 +50,9 @@ export async function PATCH(request) {
         { status: 400 }
       );
     }
+
+    const user = await getPiUser(request);
+    if (user?.uid !== uid) return NextResponse.json({ success: false, message: "غير مصرح لك" }, { status: 401 });
 
     await dbConnect();
 

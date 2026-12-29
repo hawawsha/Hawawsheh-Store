@@ -6,7 +6,7 @@ import { BackLink } from "@/components/back-link";
 import { OrderCardSkeleton } from "@/components/skeletons";
 import { formatPi } from "@/components/coin-badge";
 import { cn } from "@/lib/utils";
-import { usePiPurchase } from "@/lib/usePiPurchase";
+import { usePiPurchase, authHeaders } from "@/lib/usePiPurchase";
 
 const FULFILLMENT_STAGES = [
   { key: "order_received", label: "تم الاستلام", icon: PackageCheck },
@@ -99,8 +99,10 @@ export default function OrdersPage() {
         setBuyerUid(uid);
 
         const [ordersRes, refundsRes] = await Promise.all([
-          fetch(`/api/orders?buyerUid=${encodeURIComponent(uid)}`),
-          fetch(`/api/refunds?buyerUid=${encodeURIComponent(uid)}`),
+          fetch(`/api/orders?buyerUid=${encodeURIComponent(uid)}`, {
+            headers: { Authorization: `Bearer ${auth.accessToken}` },
+          }),
+          fetch(`/api/refunds?buyerUid=${encodeURIComponent(uid)}`, { headers: authHeaders() }),
         ]);
 
         const ordersData = await ordersRes.json();
@@ -129,7 +131,7 @@ export default function OrdersPage() {
   async function submitRefund(order, reason) {
     const res = await fetch("/api/refunds", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: authHeaders(),
       body: JSON.stringify({ orderId: order.orderId, buyerUid, reason }),
     });
     const data = await res.json();

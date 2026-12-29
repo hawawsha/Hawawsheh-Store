@@ -7,7 +7,7 @@ import { Star, Store, PackageCheck, PackageX, MessageCircle, ShieldCheck } from 
 import { BackLink } from "@/components/back-link";
 import { CoinBadge, formatPi } from "@/components/coin-badge";
 import { cn } from "@/lib/utils";
-import { usePiPurchase } from "@/lib/usePiPurchase";
+import { usePiPurchase, authHeaders } from "@/lib/usePiPurchase";
 
 export default function ProductDetailPage() {
   const { productId } = useParams();
@@ -85,7 +85,7 @@ export default function ProductDetailPage() {
     try {
       const res = await fetch(`/api/products/${productId}/reviews`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({
           buyerUid: myUid,
           buyerUsername: myUsername,

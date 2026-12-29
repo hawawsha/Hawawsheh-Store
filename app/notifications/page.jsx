@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bell, Package, RotateCcw, CheckCheck } from "lucide-react";
 import { BackLink } from "@/components/back-link";
-import { usePiPurchase } from "@/lib/usePiPurchase";
+import { usePiPurchase, authHeaders } from "@/lib/usePiPurchase";
 import { cn } from "@/lib/utils";
 
 const TYPE_ICONS = {
@@ -30,7 +30,9 @@ export default function NotificationsPage() {
         const auth = await authenticateWithPi();
         setUid(auth.user.uid);
 
-        const res = await fetch(`/api/notifications?uid=${encodeURIComponent(auth.user.uid)}`);
+        const res = await fetch(`/api/notifications?uid=${encodeURIComponent(auth.user.uid)}`, {
+          headers: authHeaders(),
+        });
         const data = await res.json();
         if (res.ok && data.success) setNotifications(data.data);
       } catch (err) {
@@ -48,7 +50,7 @@ export default function NotificationsPage() {
     try {
       await fetch("/api/notifications", {
         method: "PATCH",
-        headers: { "Content-Type": "application/json" },
+        headers: authHeaders(),
         body: JSON.stringify({ uid, markAllRead: true }),
       });
       setNotifications((prev) => prev.map((n) => ({ ...n, isRead: true })));

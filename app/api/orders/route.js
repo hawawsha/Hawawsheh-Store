@@ -6,6 +6,10 @@ import dbConnect from "@/lib/dbConnect";
 import Order from "@/models/Order";
 import Product from "@/models/Product";
 import Notification from "@/models/Notification";
+import { getPiUser } from "@/lib/pi/verify";
+
+const unauthorized = () =>
+  NextResponse.json({ success: false, message: "غير مصرح لك" }, { status: 401 });
 
 export async function GET(request) {
   try {
@@ -16,6 +20,9 @@ export async function GET(request) {
     await dbConnect();
 
     if (buyerUid) {
+      const user = await getPiUser(request);
+      if (user?.uid !== buyerUid) return unauthorized();
+
       const orders = await Order.find({ "buyer.uid": buyerUid }).sort({ createdAt: -1 });
       console.log("HTTP Status: 200 - Fetched orders for buyer:", buyerUid, "count:", orders.length);
       return NextResponse.json({ success: true, data: orders }, { status: 200 });
@@ -53,7 +60,7 @@ export async function PATCH(request) {
       );
     }
 
-    const allowedStatuses = ["cancelled", "pending", "approved", "completed"];
+    const allowedStatuses = ["cancelled"];
     if (!allowedStatuses.includes(status)) {
       console.log("HTTP Status: 400 - Invalid status:", status);
       return NextResponse.json(
@@ -71,6 +78,21 @@ export async function PATCH(request) {
       return NextResponse.json(
         { success: false, message: "لم يتم العثور على الطلب" },
         { status: 404 }
+      );
+    }
+
+    const isAdmin =
+      !!process.env.ADMIN_SECRET &&
+      request.headers.get("x-admin-secret") === process.env.ADMIN_SECRET;
+    if (!isAdmin) {
+      const user = await getPiUser(request);
+      if (user?.uid !== order.buyer.uid) return unauthorized();
+    }
+    // لا يُلغى إلا طلب لم يُدفع
+    if (!["pending", "approved"].includes(order.status) || order.payment.txid) {
+      return NextResponse.json(
+        { success: false, message: "لا يمكن إلغاء هذا الطلب" },
+        { status: 409 }
       );
     }
 
@@ -99,7 +121,11 @@ export async function POST(request) {
     const body = await request.json();
     console.log("Received order request body:", JSON.stringify(body));
 
-    const { productId, buyerUid, buyerUsername } = body;
+    const user = await getPiUser(request);
+    if (!user) return unauthorized();
+    const { productId } = body;
+    const buyerUid = user.uid;
+    const buyerUsername = user.username;
 
     if (!productId || !buyerUid) {
       console.log(

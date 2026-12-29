@@ -4,6 +4,7 @@ import "@/lib/pi/piReady";
 import { BottomNav } from "@/components/bottom-nav";
 import { PiSdkLoader } from "@/components/pi-sdk-loader";
 import { StoreAssistant } from "@/components/store-assistant";
+import { VoiceCall } from "@/components/voice-call";
 
 const tajawal = Tajawal({
   subsets: ["arabic", "latin"],
@@ -37,6 +38,7 @@ export default function RootLayout({ children }) {
           <div className="flex-1 pb-20">{children}</div>
           <BottomNav />
           <StoreAssistant />
+          <VoiceCall />
         </div>
       </body>
     </html>
